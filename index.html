@@ -110,6 +110,10 @@ svg text{fill:var(--mu);font-size:10px;font-family:inherit}
 .wc .tl{width:55%;font-size:3rem;margin:6px 0}
 .wc ol{margin:0;padding-left:22px;font-size:1.1rem;line-height:1.9}
 .wc ol span{color:rgba(255,255,255,.7);font-size:.85rem}
+body{zoom:.85}
+.grid{grid-template-columns:repeat(4,1fr);gap:14px 8px}
+.hs .gi{flex:0 0 100px}
+.gl{font-size:.9rem}
 </style>
 </head>
 <body>
@@ -442,6 +446,7 @@ idb('get','rows').then(a=>{if(a&&a.length){start(a.map(x=>({t:new Date(x[0]),ms:
 
 <script>
 /* ===== v2: años, perfiles, wrapped, ahora suena, YouTube Music ===== */
+const fmt=ms=>{const h=Math.floor(ms/36e5),m=Math.round(ms%36e5/6e4);return h?h+' h '+m+' min':m+' min'};
 const yrs=()=>[...new Set(good.map(r=>r.t.getFullYear()))].sort((a,b)=>b-a);
 const DN=['lunes','martes','miércoles','jueves','viernes','sábado','domingo'];
 const fdt=d=>d.toLocaleDateString('es',{day:'numeric',month:'long',year:'numeric'})+' · '+d.toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit'});
@@ -607,7 +612,7 @@ document.addEventListener('click',e=>{
   e.stopPropagation();
   const p=g.dataset.pf.split('|');
   if(st.v!=='prof')st.back=st.v;
-  st.pf={k:p[0],n:p.slice(1,-1).join('|'),s:p[p.length-1]};st.v='prof';render();scrollTo(0,0);
+  st.pf={k:p[0],n:p.slice(1,-1).join('|'),s:p[p.length-1]};st.v='prof';try{render()}catch(err){st.v=st.back||'sum';render();say('No pude abrir ese perfil.')}scrollTo(0,0);
 },true);
 idb('get','rows2').then(a=>{if(a&&a.length){start(a.map(x=>({t:new Date(x[0]),ms:x[1],track:x[2],artist:x[3],album:x[4],src:x[5]})),N(a.length)+' reproducciones guardadas.',true);syncLF()}}).catch(()=>{});
 </script>
