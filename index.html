@@ -95,14 +95,13 @@ svg text{fill:var(--mu);font-size:10px;font-family:inherit}
     <button id="demo" type="button">Probar con datos de ejemplo</button>
     <p id="msg" role="status"></p>
     <details class="lf">
-      <summary>Conectar Last.fm (para que se actualice solo)</summary>
+      <summary>Conectar ListenBrainz (para que se actualice solo)</summary>
       <ol class="how">
-        <li>Crea tu cuenta en last.fm y en Ajustes → Aplicaciones conecta Spotify.</li>
-        <li>En last.fm/api/account/create crea una API account (nombre y descripción libres) y copia la API key.</li>
-        <li>En Ajustes → Privacidad de Last.fm, no ocultes tu actividad de escucha reciente.</li>
+        <li>Crea tu cuenta gratis en listenbrainz.org.</li>
+        <li>En sus ajustes de servicios de música, conecta tu Spotify para que anote lo que escuchas.</li>
+        <li>Deja tu perfil público (es lo normal) y escribe aquí tu nombre de usuario. No hace falta ninguna clave.</li>
       </ol>
-      <input id="lfu" placeholder="Tu usuario de Last.fm" autocapitalize="off" autocomplete="off">
-      <input id="lfk" placeholder="API key" autocapitalize="off" autocomplete="off">
+      <input id="lfu" placeholder="Tu usuario de ListenBrainz" autocapitalize="off" autocomplete="off">
       <button id="lfs" type="button">Guardar y conectar</button>
       <button id="forget" type="button">Olvidar todo lo guardado en este navegador</button>
     </details>
@@ -266,7 +265,7 @@ $('#pic').onchange=e=>{
   fr.readAsDataURL(f);
 };
 
-/* ---------- Last.fm y guardado local ---------- */
+/* ---------- ListenBrainz y guardado local ---------- */
 const LF=()=>{try{return JSON.parse(localStorage.getItem('lf')||'null')}catch(e){return null}};
 const idb=(m,k,v)=>new Promise((ok,no)=>{try{const r=indexedDB.open('stats',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onerror=()=>no(r.error);r.onsuccess=()=>{const os=r.result.transaction('kv',m==='get'?'readonly':'readwrite').objectStore('kv'),q=m==='get'?os.get(k):os.put(v,k);q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)}}catch(e){no(e)}});
 const saveRows=()=>idb('put','rows',rows.map(r=>[r.t.getTime(),r.ms,r.track,r.artist,r.album])).catch(()=>{});
@@ -276,36 +275,41 @@ async function syncLF(){
   const c=LF();
   if(!c||DEMO||syncing)return;syncing=true;
   try{
-    say('Buscando reproducciones nuevas en Last.fm…');
-    const last=rows.length?rows[rows.length-1].t.getTime():0,sum=new Map();let tot=0,n=0;
+    say('Buscando reproducciones nuevas en ListenBrainz…');
+    const last=rows.length?Math.floor(rows[rows.length-1].t.getTime()/1000):0,sum=new Map();let tot=0,n=0;
     for(const r of rows){if(r.ms<MIN)continue;const k=r.artist+'|'+r.track,o=sum.get(k)||[0,0];o[0]+=r.ms;o[1]++;sum.set(k,o);tot+=r.ms;n++}
-    const dflt=n?tot/n:21e4,add=[];let page=1,pages=1;
-    while(page<=pages&&page<=60){
-      const j=await(await fetch('https://ws.audioscrobbler.com/2.0/?method=user.getrecenttracks&format=json&limit=200&user='+encodeURIComponent(c.u)+'&api_key='+encodeURIComponent(c.k)+'&page='+page+(last?'&from='+(Math.floor(last/1000)+1):''))).json();
-      if(j.error)throw new Error(j.message||'error '+j.error);
-      const rt=j.recenttracks;pages=+rt['@attr'].totalPages||1;
-      for(const t of[].concat(rt.track||[])){
-        if(!t.date)continue;
-        const a=t.artist['#text']||t.artist.name||'Desconocido',s=sum.get(a+'|'+t.name);
-        add.push({t:new Date(t.date.uts*1000),ms:s?s[0]/s[1]:dflt,track:t.name,artist:a,album:t.album&&t.album['#text']||''});
+    const dflt=n?tot/n:21e4,add=[];let mx=0,pg=0;
+    while(pg++<80){
+      const j=await(await fetch('https://api.listenbrainz.org/1/user/'+encodeURIComponent(c.u)+'/listens?count=200'+(mx?'&max_ts='+mx:''))).json();
+      if(j.error)throw new Error(j.error);
+      const L=(j.payload&&j.payload.listens)||[];
+      if(!L.length)break;
+      let stop=false;
+      for(const x of L){
+        if(x.listened_at<=last){stop=true;continue}
+        const m=x.track_metadata||{},ai=m.additional_info||{},a=m.artist_name||'Desconocido',s=sum.get(a+'|'+m.track_name),d=ai.duration_ms||(ai.duration?ai.duration*1000:0);
+        add.push({t:new Date(x.listened_at*1000),ms:d||(s?s[0]/s[1]:dflt),track:m.track_name||'Sin título',artist:a,album:m.release_name||''});
       }
-      say('Last.fm: '+N(add.length)+' reproducciones nuevas…');page++;
+      const nx=L[L.length-1].listened_at;
+      say('ListenBrainz: '+N(add.length)+' reproducciones nuevas…');
+      if(stop||nx===mx)break;
+      mx=nx;await new Promise(r=>setTimeout(r,250));
     }
     const seen=new Set(rows.map(r=>r.t.getTime()+'|'+r.track+'|'+r.artist)),nw=add.filter(r=>!seen.has(r.t.getTime()+'|'+r.track+'|'+r.artist));
     if(nw.length)start(rows.concat(nw),$('#msg').textContent,true);
-    say((nw.length?N(nw.length)+' reproducciones nuevas desde Last.fm (sus minutos son estimados). ':'Sin reproducciones nuevas. ')+'Actualizado '+new Date().toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit'}));
-  }catch(e){say('No pude leer Last.fm: '+(e&&e.message?e.message:'revisa tu usuario y tu API key')+'.')}
+    say((nw.length?N(nw.length)+' reproducciones nuevas desde ListenBrainz (sus minutos son estimados). ':'Sin reproducciones nuevas. ')+'Actualizado '+new Date().toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit'}));
+  }catch(e){say('No pude leer ListenBrainz: '+(e&&e.message?e.message:'revisa tu usuario')+'.')}
   finally{syncing=false}
 }
 $('#lfs').onclick=()=>{
-  const u=$('#lfu').value.trim(),k=$('#lfk').value.trim();
-  if(!u||!k){say('Escribe tu usuario y tu API key de Last.fm.');return}
-  try{localStorage.setItem('lf',JSON.stringify({u,k}))}catch(e){}
+  const u=$('#lfu').value.trim();
+  if(!u){say('Escribe tu usuario de ListenBrainz.');return}
+  try{localStorage.setItem('lf',JSON.stringify({u}))}catch(e){}
   DEMO=false;$('#refresh').hidden=false;syncLF();
 };
 $('#refresh').onclick=syncLF;
 $('#forget').onclick=()=>{try{localStorage.removeItem('lf');localStorage.removeItem('imgs')}catch(e){}idb('put','rows',[]).catch(()=>{});say('Listo, borré lo guardado en este navegador.')};
-{const c0=LF();if(c0){$('#lfu').value=c0.u;$('#lfk').value=c0.k}}
+{const c0=LF();if(c0){$('#lfu').value=c0.u}}
 
 /* ---------- fotos automáticas (Deezer, sin clave) ---------- */
 const jp=(path,q,lim)=>new Promise(res=>{
