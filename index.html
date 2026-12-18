@@ -1,0 +1,411 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Mis stats de Spotify</title>
+<meta name="claude:search" content="Web en español, tema oscuro y verde, parecida a stats.fm, para ver estadísticas de Spotify a partir del historial exportado (.zip o .json). Muestra tops de canciones, artistas y álbumes en cuadrícula con cambios de posición, relojes de escucha por hora, gráficas por día, semana y mes, y el historial reciente. También tiene un modo de datos de ejemplo.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&display=swap">
+<style>
+:root{--bg:#101012;--sf:#1b1b20;--ink:#fff;--mu:#9d9da6;--g:#22c55e;--ln:#2a2a31;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.35 Figtree,system-ui,sans-serif}
+main{max-width:640px;margin:0 auto;padding:18px 16px 110px}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button:focus-visible{outline:3px solid var(--g);outline-offset:2px}
+h1{font-size:2.2rem;line-height:1.05;margin:0;font-weight:700}
+h2{font-size:1.3rem;font-weight:700;margin:28px 0 12px;display:flex;justify-content:space-between;align-items:baseline}
+h2 button{color:var(--g);font-size:1rem;font-weight:600}
+.mu{color:var(--mu)}.sm{font-size:.82rem}
+.hd{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.hd p{margin:2px 0 0;color:var(--mu)}
+#swap,#refresh{color:var(--g);font-size:.9rem;padding:6px 0 6px 14px}
+.lf input{display:block;width:100%;margin-top:10px;padding:12px;border-radius:10px;border:1px solid var(--ln);background:var(--bg);color:var(--ink);font:inherit}
+.lf button{display:block;width:100%;margin-top:10px;background:var(--bg);border:1px solid var(--ln);border-radius:12px;padding:12px;font-weight:600}
+#lfs{background:var(--g)!important;color:#052e16!important;border-color:var(--g)!important}
+.nav,.ctl{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 6px}
+.nav button,.ctl button{background:var(--sf);border-radius:999px;padding:8px 16px;font-weight:600}
+[aria-pressed="true"]{background:var(--g)!important;color:#052e16!important}
+.tabs{display:flex;gap:18px;border-bottom:1px solid var(--ln);margin:6px 0 10px}
+.tabs button{padding:10px 2px;font-weight:600;border-bottom:3px solid transparent}
+.tabs button[aria-pressed="true"]{background:none!important;color:var(--g)!important;border-color:var(--g)}
+.card{background:var(--sf);border-radius:18px;padding:18px;margin-bottom:16px}
+.drop{display:block;border:2px dashed var(--g);border-radius:14px;padding:22px 16px;text-align:center;cursor:pointer}
+.drop b{display:block;font-size:1.1rem;color:var(--g)}
+.drop span{color:var(--mu);font-size:.9rem}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.drop:focus-within{outline:3px solid var(--g);outline-offset:2px}
+#demo{width:100%;margin-top:12px;background:var(--bg);border:1px solid var(--ln);border-radius:12px;padding:12px;font-weight:600}
+#msg{margin:12px 0 0;min-height:1.3em;font-size:.95rem}
+#msg.err{color:#f87171}
+details{margin-top:12px;color:var(--mu);font-size:.93rem}
+summary{cursor:pointer;color:var(--ink);font-weight:600}
+ol.how{padding-left:20px;margin:10px 0 0}
+.kp{display:flex;justify-content:space-between;gap:6px;margin-top:6px}
+.kp b{display:block;font-size:1.55rem;line-height:1.1}
+.kp span{color:var(--mu);font-size:.85rem}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px 10px}
+.hs{display:flex;gap:12px;overflow-x:auto;margin:0 -16px;padding:0 16px 4px}
+.hs .gi{flex:0 0 108px}
+.gi{min-width:0}
+.tl{aspect-ratio:1;border-radius:6px;display:grid;place-items:center;font-weight:700;font-size:1.7rem;color:rgba(255,255,255,.88)}
+.tl.c{border-radius:50%}
+.tl{overflow:hidden;cursor:pointer}
+.tl{position:relative}
+.tl img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.gl{display:flex;justify-content:space-between;gap:4px;margin-top:6px;font-weight:600;font-size:.95rem}
+.gn,.nm,.sb,.gs{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block;min-width:0}
+.gs,.sb{color:var(--mu);font-size:.78rem}
+.sb{font-size:.85rem}
+.bd{font-size:.68rem;flex:none;margin-top:3px}
+.bd.u{color:#22c55e}.bd.d{color:#ef4444}.bd.e{color:var(--mu)}
+.bd.n{width:9px;height:9px;border-radius:50%;background:#3b82f6;margin-top:5px}
+.lr{display:grid;grid-template-columns:52px 1fr auto;gap:12px;align-items:center;padding:7px 0}
+.lr .tl{font-size:1rem}
+.lr .nm{font-weight:600}
+.rt{color:var(--mu);font-size:.85rem}
+.cl{display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:center}
+.cl p{margin:4px 0 0;font-weight:600}
+svg text{fill:var(--mu);font-size:10px;font-family:inherit}
+.cl svg text{fill:#fff}
+.ch{width:100%;height:auto;display:block}
+.lg{display:flex;gap:16px;font-size:.88rem;margin-top:6px}
+.lg i{display:inline-block;width:12px;height:12px;border-radius:50%;background:#22c55e;margin-right:6px;vertical-align:-1px}
+.lg i.d{background:#15803d}
+.cols{display:flex;gap:6px;height:210px}
+.col{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center}
+.ba{flex:1;width:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center}
+.ba i{display:block;width:100%;max-width:36px;background:var(--g);border-radius:8px 8px 4px 4px;min-height:3px}
+.v{font-size:.68rem;font-weight:600;background:var(--sf);border-radius:6px;padding:1px 5px;margin-bottom:4px}
+.col em{font-style:normal;margin-top:6px;font-size:.85rem}
+#pbar{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--bg);border-top:1px solid var(--ln);display:flex;justify-content:space-around;padding:4px 8px calc(4px + env(safe-area-inset-bottom,0px))}
+#pbar button{color:var(--mu);font-size:1.05rem;font-weight:600;padding:14px 10px;background:none!important}
+#pbar button[aria-pressed="true"]{color:var(--g)!important}
+</style>
+</head>
+<body>
+<main>
+<section id="up">
+  <h1>Mis stats de Spotify</h1>
+  <p class="mu">Sube tu historial y mira tus tops, horas y gráficas. Todo se calcula en tu teléfono; nada se envía a ningún servidor.</p>
+  <div class="card">
+    <label class="drop" for="file"><b>Elegir archivo</b><span>.zip o .json de Spotify (puedes elegir varios)</span></label>
+    <input class="vh" id="file" type="file" accept=".zip,.json,application/zip,application/json" multiple>
+    <button id="demo" type="button">Probar con datos de ejemplo</button>
+    <p id="msg" role="status"></p>
+    <details class="lf">
+      <summary>Conectar Last.fm (para que se actualice solo)</summary>
+      <ol class="how">
+        <li>Crea tu cuenta en last.fm y en Ajustes → Aplicaciones conecta Spotify.</li>
+        <li>En last.fm/api/account/create crea una API account (nombre y descripción libres) y copia la API key.</li>
+        <li>En Ajustes → Privacidad de Last.fm, no ocultes tu actividad de escucha reciente.</li>
+      </ol>
+      <input id="lfu" placeholder="Tu usuario de Last.fm" autocapitalize="off" autocomplete="off">
+      <input id="lfk" placeholder="API key" autocapitalize="off" autocomplete="off">
+      <button id="lfs" type="button">Guardar y conectar</button>
+      <button id="forget" type="button">Olvidar todo lo guardado en este navegador</button>
+    </details>
+    <details>
+      <summary>¿Cómo consigo mi historial?</summary>
+      <ol class="how">
+        <li>Entra a spotify.com/account/privacy desde el navegador.</li>
+        <li>Marca “Historial de streaming extendido” (todo) o “Datos de la cuenta” (último año).</li>
+        <li>Pulsa Solicitar y confirma el correo de Spotify.</li>
+        <li>Cuando llegue el enlace, descarga el .zip y súbelo aquí tal cual.</li>
+      </ol>
+    </details>
+  </div>
+</section>
+
+<div id="app" hidden>
+  <div class="hd"><div><h1 id="ttl"></h1><p id="sub"></p></div><div><button id="refresh" type="button" hidden>Actualizar</button><button id="swap" type="button">Cambiar archivo</button></div></div>
+  <div class="nav" id="nav"></div>
+  <p id="syn" class="mu sm"></p>
+  <div id="view"></div>
+</div>
+</main>
+<nav id="pbar" hidden></nav>
+<input class="vh" id="pic" type="file" accept="image/*">
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+const $=s=>document.querySelector(s);
+const N=n=>n.toLocaleString('es');
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const pl=(n,a,b)=>N(n)+' '+(n===1?a:b);
+const mn=ms=>Math.round(ms/6e4);
+const K=n=>n>=1000?(n/1000).toFixed(2)+'K':String(n);
+const MIN=3e4,DAYS={'4w':28,'6m':183,all:0},PL={'4w':'últimas 4 semanas','6m':'últimos 6 meses',all:'de por vida'};
+let rows=[],good=[],maxT=0,cur=[],prv=[],st={v:'sum',p:'4w',t:'tracks',mode:'grid',sort:'plays'};
+
+/* ---------- carga de archivos ---------- */
+function parse(a){
+  if(!Array.isArray(a))return[];
+  const o=[];
+  for(const r of a){
+    if(r.master_metadata_track_name){
+      o.push({t:new Date(r.ts),ms:r.ms_played||0,track:r.master_metadata_track_name,artist:r.master_metadata_album_artist_name||'Desconocido',album:r.master_metadata_album_album_name||''});
+    }else if(r.trackName&&r.artistName&&r.endTime){
+      o.push({t:new Date(r.endTime.replace(' ','T')+':00Z'),ms:r.msPlayed||0,track:r.trackName,artist:r.artistName,album:''});
+    }
+  }
+  return o;
+}
+async function readAll(files){
+  const out=[];let bad=0;
+  for(const f of files){
+    try{
+      if(/\.zip$/i.test(f.name)){
+        const z=await JSZip.loadAsync(f);
+        for(const n of Object.keys(z.files)){
+          if(/\.json$/i.test(n)&&/streaming_?history/i.test(n)&&!/video/i.test(n))out.push(...parse(JSON.parse(await z.files[n].async('string'))));
+        }
+      }else out.push(...parse(JSON.parse(await f.text())));
+    }catch(e){bad++}
+  }
+  const seen=new Set(),res=[];
+  for(const r of out){
+    if(isNaN(r.t))continue;
+    const k=r.t.getTime()+'|'+r.track+'|'+r.artist;
+    if(seen.has(k))continue;seen.add(k);res.push(r);
+  }
+  return{res,bad};
+}
+function start(a,msg,keep){
+  rows=a.sort((x,y)=>x.t-y.t);good=rows.filter(r=>r.ms>=MIN);maxT=rows[rows.length-1].t.getTime();
+  $('#msg').className='';$('#msg').textContent=msg;
+  $('#up').hidden=true;$('#app').hidden=false;$('#pbar').hidden=false;$('#refresh').hidden=!LF()||DEMO;render();if(!keep)scrollTo(0,0);
+  if(!DEMO)saveRows();
+}
+$('#file').addEventListener('change',async e=>{
+  const m=$('#msg');m.className='';m.textContent='Leyendo archivos…';
+  try{
+    if(typeof JSZip==='undefined')throw 0;
+    const{res,bad}=await readAll([...e.target.files]);
+    if(!res.length){m.className='err';m.textContent='No encontré reproducciones. Sube el .zip completo de Spotify o los archivos Streaming_History_Audio… (.json).';return}
+    DEMO=false;setTimeout(syncLF,300);start(res,N(res.length)+' reproducciones cargadas'+(bad?' ('+bad+' archivo(s) no se pudieron leer)':'')+'.');
+  }catch(err){m.className='err';m.textContent='No pude leer el archivo. Prueba con el .zip original de Spotify.'}
+});
+$('#swap').onclick=()=>{$('#app').hidden=true;$('#pbar').hidden=true;$('#up').hidden=false;scrollTo(0,0)};
+
+/* ---------- datos de ejemplo ---------- */
+function demo(){
+  const D=[['Luna Roja','Neón en la Lluvia|Verano Eterno|Cometa|Marea Alta','Noches de Cobre'],['Los Faroles','Camino a Casa|Domingo sin Ti|Fuego Lento|Ciudad Dormida','Luces de Barrio'],['Kira Vale','Gravedad|Pulso|Vidrio|Madrugada','Alta Frecuencia'],['Mar de Fondo','Ola Perfecta|Sal|Horizonte|Deriva','Costa Norte'],['DJ Calima','Pista 9|Sudor|Bajo Cero|Última Ronda','Club Sessions'],['Ana Quiroga','Carta Vieja|Té de Menta|Ventana|Lluvia en Mayo','Hogar'],['Cobre y Sol','Desierto|Espejismo|Tormenta Seca|Oasis','Polvo'],['Nube 7','Flotar|Algodón|Sueño Lúcido|Aterrizaje','Cielo Abierto']];
+  let s=7;const R=()=>(s=(s*16807)%2147483647)/2147483647,pk=n=>Math.min(n-1,Math.floor(R()*R()*n));
+  const H=[7,8,9,12,13,17,18,19,20,21,21,22,22,23,0,1],now=new Date(),o=[];
+  for(let d=0;d<700;d++){
+    if(R()<.15)continue;
+    const n=4+Math.floor(R()*30);
+    for(let i=0;i<n;i++){
+      const a=D[pk(D.length)],t=a[1].split('|'),x=R();
+      o.push({t:new Date(now.getFullYear(),now.getMonth(),now.getDate()-d,H[Math.floor(R()*H.length)],Math.floor(R()*60),Math.floor(R()*60)),ms:x<.8?15e4+Math.floor(R()*9e4):x<.95?5e3+Math.floor(R()*2e4):6e4+Math.floor(R()*6e4),track:t[pk(t.length)],artist:a[0],album:a[2]});
+    }
+  }
+  return o;
+}
+$('#demo').onclick=()=>{DEMO=true;start(demo(),'Datos de ejemplo inventados. No son tuyos.')};
+
+/* ---------- cálculo ---------- */
+function slice(off){
+  const d=DAYS[st.p];if(!d)return off?[]:good;
+  const to=maxT-off*d*864e5,from=to-d*864e5;
+  return good.filter(r=>{const t=r.t.getTime();return t>from&&t<=to});
+}
+function agg(f,kf,kind){
+  const m=new Map();
+  for(const r of f){const k=kf(r);if(!k)continue;let o=m.get(k.id);if(!o)m.set(k.id,o={id:k.id,n:k.n,s:k.s,al:k.al,k:kind,c:0,ms:0});o.c++;o.ms+=r.ms}
+  return[...m.values()];
+}
+const KF={tracks:r=>({id:r.artist+'|'+r.track,n:r.track,s:r.artist,al:r.album}),artists:r=>({id:r.artist,n:r.artist,s:''}),albums:r=>r.album?{id:r.artist+'|'+r.album,n:r.album,s:r.artist}:null};
+function rank(t,key){
+  const srt=L=>L.sort((a,b)=>b[key]-a[key]);
+  return{L:srt(agg(cur,KF[t],t)),pm:st.p==='all'?null:new Map(srt(agg(prv,KF[t])).map((o,i)=>[o.id,i]))};
+}
+
+/* ---------- piezas visuales ---------- */
+const hue=s=>{let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))%360;return h};
+const ini=s=>s.replace(/[^\p{L}\p{N} ]/gu,'').split(' ').filter(Boolean).slice(0,2).map(w=>w[0]).join('').toUpperCase();
+let PICS={},IMGS={},picKey='',DEMO=false;try{PICS=JSON.parse(localStorage.getItem('pics')||'{}')}catch(e){}
+try{IMGS=JSON.parse(localStorage.getItem('imgs')||'{}')}catch(e){}
+const imgTag=u=>`<img alt="" referrerpolicy="no-referrer" src="${u}" onerror="this.remove()">`;
+const pk=o=>o.k==='artists'?'r|'+o.n:o.k==='albums'?'a|'+o.s+'|'+o.n:o.al?'a|'+o.s+'|'+o.al:'t|'+o.id;
+const tile=(n,circ,seed,key)=>{const h=hue(seed||n),src=PICS[key]||(IMGS[key]&&IMGS[key]!=='0'?IMGS[key]:'');return`<div class="tl${circ?' c':''}" data-pic="${esc(key)}" role="button" aria-label="Cambiar foto" style="background:linear-gradient(135deg,hsl(${h} 55% 38%),hsl(${(h+50)%360} 60% 20%))"><span>${esc(ini(n))}</span>${src?imgTag(src):''}</div>`};
+const bd=(pm,id,i)=>{if(!pm)return'';const p=pm.get(id);return p===undefined?'<b class="bd n"></b>':p>i?'<b class="bd u">▲</b>':p<i?'<b class="bd d">▼</b>':'<b class="bd e">—</b>'};
+const stat=o=>pl(mn(o.ms),'minuto','minutos')+' • '+pl(o.c,'reproducción','reproducciones')+(o.s?' • '+esc(o.s):'');
+const gi=(o,i,pm,circ)=>`<div class="gi">${tile(o.n,circ,o.s||o.n,pk(o))}<div class="gl"><span class="gn">${i+1}. ${esc(o.n)}</span>${bd(pm,o.id,i)}</div><span class="gs">${stat(o)}</span></div>`;
+function cols(v,l){const mx=Math.max(1,...v);return'<div class="cols">'+v.map((x,i)=>`<div class="col"><div class="ba"><span class="v">${N(x)}</span><i style="height:${x/mx*80}%"></i></div><em>${l[i]}</em></div>`).join('')+'</div>'}
+function clock(v){
+  const mx=Math.max(1,...v),P=(a,r)=>[100+r*Math.sin(a),100-r*Math.cos(a)].map(x=>x.toFixed(1)).join(' ');
+  let s='<svg viewBox="0 0 200 200">';
+  v.forEach((x,i)=>{
+    const a0=(i*15+.8)*Math.PI/180,a1=((i+1)*15-.8)*Math.PI/180,w=(r0,r1)=>`M${P(a0,r0)}L${P(a0,r1)}A${r1} ${r1} 0 0 1 ${P(a1,r1)}L${P(a1,r0)}A${r0} ${r0} 0 0 0 ${P(a0,r0)}Z`;
+    s+=`<path d="${w(26,96)}" fill="#1d1d22"/><path d="${w(26,26+x/mx*70)}" fill="#22c55e"/>`;
+  });
+  return s+'<circle cx="100" cy="100" r="24" fill="#101012"/><g text-anchor="middle"><text x="100" y="89">0</text><text x="116" y="104">6</text><text x="100" y="120">12</text><text x="84" y="104">18</text></g></svg>';
+}
+function chart(S,lab,n){
+  const W=340,Hh=150,L=38,B=22,T=8,mx=Math.max(1,...S.flatMap(s=>s.v)),X=i=>L+(n>1?i/(n-1):.5)*(W-L-8),Y=v=>Hh-B-v/mx*(Hh-B-T);
+  let g='';
+  [0,.5,1].forEach(f=>{const y=Y(mx*f);g+=`<line x1="${L}" x2="${W-4}" y1="${y}" y2="${y}" stroke="#2f2f36"/><text x="${L-6}" y="${y+3}" text-anchor="end">${N(Math.round(mx*f))}</text>`});
+  const ls=S.map(s=>`<polyline fill="none" stroke="${s.c}" stroke-width="1.6" stroke-linejoin="round" points="${s.v.map((v,i)=>X(i).toFixed(1)+','+Y(v).toFixed(1)).join(' ')}"/>`).join('');
+  const xs=[0,Math.floor((n-1)/2),n-1].filter((v,i,a)=>a.indexOf(v)===i).map(i=>`<text x="${X(i)}" y="${Hh-5}" text-anchor="${i===0?'start':i===n-1?'end':'middle'}">${lab(i)}</text>`).join('');
+  return`<svg viewBox="0 0 ${W} ${Hh}" class="ch">${g}${ls}${xs}</svg>`;
+}
+
+$('#pic').onchange=e=>{
+  const f=e.target.files[0];e.target.value='';if(!f||!picKey)return;
+  const fr=new FileReader();
+  fr.onload=()=>{const im=new Image();im.onload=()=>{
+    const s=Math.min(im.width,im.height),c=document.createElement('canvas');c.width=c.height=240;
+    c.getContext('2d').drawImage(im,(im.width-s)/2,(im.height-s)/2,s,s,0,0,240,240);
+    PICS[picKey]=c.toDataURL('image/jpeg',.82);
+    let ok=true;try{localStorage.setItem('pics',JSON.stringify(PICS))}catch(x){ok=false}
+    render();if(!ok)$('#sub').textContent='No hay espacio para guardar más fotos';
+  };im.src=fr.result};
+  fr.readAsDataURL(f);
+};
+
+/* ---------- Last.fm y guardado local ---------- */
+const LF=()=>{try{return JSON.parse(localStorage.getItem('lf')||'null')}catch(e){return null}};
+const idb=(m,k,v)=>new Promise((ok,no)=>{try{const r=indexedDB.open('stats',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onerror=()=>no(r.error);r.onsuccess=()=>{const os=r.result.transaction('kv',m==='get'?'readonly':'readwrite').objectStore('kv'),q=m==='get'?os.get(k):os.put(v,k);q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)}}catch(e){no(e)}});
+const saveRows=()=>idb('put','rows',rows.map(r=>[r.t.getTime(),r.ms,r.track,r.artist,r.album])).catch(()=>{});
+const say=t=>{$('#syn').textContent=t;if($('#app').hidden){$('#msg').className='';$('#msg').textContent=t}};
+let syncing=false;
+async function syncLF(){
+  const c=LF();
+  if(!c||DEMO||syncing)return;syncing=true;
+  try{
+    say('Buscando reproducciones nuevas en Last.fm…');
+    const last=rows.length?rows[rows.length-1].t.getTime():0,sum=new Map();let tot=0,n=0;
+    for(const r of rows){if(r.ms<MIN)continue;const k=r.artist+'|'+r.track,o=sum.get(k)||[0,0];o[0]+=r.ms;o[1]++;sum.set(k,o);tot+=r.ms;n++}
+    const dflt=n?tot/n:21e4,add=[];let page=1,pages=1;
+    while(page<=pages&&page<=60){
+      const j=await(await fetch('https://ws.audioscrobbler.com/2.0/?method=user.getrecenttracks&format=json&limit=200&user='+encodeURIComponent(c.u)+'&api_key='+encodeURIComponent(c.k)+'&page='+page+(last?'&from='+(Math.floor(last/1000)+1):''))).json();
+      if(j.error)throw new Error(j.message||'error '+j.error);
+      const rt=j.recenttracks;pages=+rt['@attr'].totalPages||1;
+      for(const t of[].concat(rt.track||[])){
+        if(!t.date)continue;
+        const a=t.artist['#text']||t.artist.name||'Desconocido',s=sum.get(a+'|'+t.name);
+        add.push({t:new Date(t.date.uts*1000),ms:s?s[0]/s[1]:dflt,track:t.name,artist:a,album:t.album&&t.album['#text']||''});
+      }
+      say('Last.fm: '+N(add.length)+' reproducciones nuevas…');page++;
+    }
+    const seen=new Set(rows.map(r=>r.t.getTime()+'|'+r.track+'|'+r.artist)),nw=add.filter(r=>!seen.has(r.t.getTime()+'|'+r.track+'|'+r.artist));
+    if(nw.length)start(rows.concat(nw),$('#msg').textContent,true);
+    say((nw.length?N(nw.length)+' reproducciones nuevas desde Last.fm (sus minutos son estimados). ':'Sin reproducciones nuevas. ')+'Actualizado '+new Date().toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit'}));
+  }catch(e){say('No pude leer Last.fm: '+(e&&e.message?e.message:'revisa tu usuario y tu API key')+'.')}
+  finally{syncing=false}
+}
+$('#lfs').onclick=()=>{
+  const u=$('#lfu').value.trim(),k=$('#lfk').value.trim();
+  if(!u||!k){say('Escribe tu usuario y tu API key de Last.fm.');return}
+  try{localStorage.setItem('lf',JSON.stringify({u,k}))}catch(e){}
+  DEMO=false;$('#refresh').hidden=false;syncLF();
+};
+$('#refresh').onclick=syncLF;
+$('#forget').onclick=()=>{try{localStorage.removeItem('lf');localStorage.removeItem('imgs')}catch(e){}idb('put','rows',[]).catch(()=>{});say('Listo, borré lo guardado en este navegador.')};
+{const c0=LF();if(c0){$('#lfu').value=c0.u;$('#lfk').value=c0.k}}
+
+/* ---------- fotos automáticas (Deezer, sin clave) ---------- */
+const jp=(path,q,lim)=>new Promise(res=>{
+  const cb='dz'+Math.random().toString(36).slice(2),sc=document.createElement('script');
+  let to;const cl=()=>{clearTimeout(to);delete window[cb];sc.remove()};
+  to=setTimeout(()=>{cl();res(null)},8000);
+  window[cb]=d=>{cl();res(d)};sc.onerror=()=>{cl();res(null)};
+  sc.src='https://api.deezer.com/'+path+'?q='+encodeURIComponent(q)+'&limit='+lim+'&output=jsonp&callback='+cb;
+  document.head.append(sc);
+});
+const nrm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'');
+const first=(d,f)=>d&&d.data&&d.data[0]?f(d.data[0]):'';
+async function lookup(key){
+  const p=key.split('|'),k=p[0],rest=p.slice(2).join('|');
+  if(k==='r'){
+    const d=await jp('search/artist',p[1],5);if(!d)return null;
+    const m=(d.data||[]).find(a=>nrm(a.name)===nrm(p[1]));
+    return m?m.picture_medium:'0';
+  }
+  const path=k==='a'?'search/album':'search/track',get=k==='a'?a=>a.cover_medium:a=>a.album&&a.album.cover_medium;
+  const q1=k==='a'?`artist:"${p[1]}" album:"${rest}"`:`artist:"${p[1]}" track:"${rest}"`;
+  let d=await jp(path,q1,1);if(!d)return null;
+  let u=first(d,get);
+  if(!u){d=await jp(path,p[1]+' '+rest,1);if(!d)return null;u=first(d,get)}
+  return u||'0';
+}
+const tried=new Set();let busy=false;
+async function fill(){
+  if(busy||DEMO)return;busy=true;
+  try{
+    for(;;){
+      const el=[...document.querySelectorAll('.tl[data-pic]')].find(e=>{const k=e.dataset.pic;return IMGS[k]===undefined&&!PICS[k]&&!tried.has(k)});
+      if(!el)break;
+      const k=el.dataset.pic;tried.add(k);
+      const u=await lookup(k);
+      if(u!==null){
+        IMGS[k]=u;
+        try{localStorage.setItem('imgs',JSON.stringify(IMGS))}catch(x){}
+        if(u!=='0')document.querySelectorAll('.tl[data-pic]').forEach(e=>{if(e.dataset.pic===k&&!PICS[k]&&!e.querySelector('img'))e.insertAdjacentHTML('beforeend',imgTag(u))});
+      }
+      await new Promise(r=>setTimeout(r,130));
+    }
+  }finally{busy=false}
+}
+
+/* ---------- vistas ---------- */
+function vSum(){
+  const u=a=>new Set(a).size,tot=cur.reduce((a,r)=>a+r.ms,0);
+  const kp=[[K(cur.length),'reproducciones'],[K(mn(tot)),'minutos'],[K(u(cur.map(r=>r.artist+'|'+r.track))),'canciones'],[K(u(cur.map(r=>r.artist))),'artistas'],[K(u(cur.filter(r=>r.album).map(r=>r.artist+'|'+r.album))),'álbumes']];
+  let h='<div class="kp">'+kp.map(([a,b])=>`<div><b>${a}</b><span>${b}</span></div>`).join('')+'</div>';
+  if(!cur.length)return h+'<p class="mu">Sin reproducciones en este periodo.</p>';
+  for(const[t,l]of[['artists','Artistas más escuchados'],['tracks','Canciones más escuchadas'],['albums','Álbumes más escuchados']]){
+    const{L,pm}=rank(t,'ms');
+    h+=`<h2>${l}<button data-k="v" data-v="top" data-t="${t}">Más</button></h2><div class="hs">${L.slice(0,10).map((o,i)=>gi(o,i,pm,t==='artists')).join('')||'<p class="mu">Sin datos</p>'}</div>`;
+  }
+  const hp=Array(24).fill(0),hm=Array(24).fill(0),wd=Array(7).fill(0);
+  cur.forEach(r=>{const x=r.t.getHours();hp[x]++;hm[x]+=r.ms;wd[(r.t.getDay()+6)%7]++});
+  h+='<h2>Relojes de escucha</h2><div class="cl"><div>'+clock(hp)+'<p>reproducciones</p></div><div>'+clock(hm)+'<p>minutos reproducidos</p></div></div>';
+  const dn=r=>Math.floor((r.t.getTime()-r.t.getTimezoneOffset()*6e4)/864e5),d0=dn(cur[0]),d1=dn(cur[cur.length-1]),bs=d1-d0>150?7:1,nb=Math.floor((d1-d0)/bs)+1,pv=Array(nb).fill(0),mv=Array(nb).fill(0);
+  cur.forEach(r=>{const b=Math.floor((dn(r)-d0)/bs);pv[b]++;mv[b]+=r.ms/6e4});
+  const lab=i=>new Date((d0+i*bs)*864e5).toLocaleDateString('es',{month:'short',year:'2-digit',timeZone:'UTC'}),cs=a=>{let s=0;return a.map(v=>s+=v)};
+  h+='<h2>Reproducciones'+(bs>1?' por semana':' por día')+'</h2>'+chart([{v:pv,c:'#22c55e'}],lab,nb);
+  h+='<h2>Acumulado</h2>'+chart([{v:cs(mv),c:'#15803d'},{v:cs(pv),c:'#22c55e'}],lab,nb)+'<div class="lg"><span><i></i>reproducciones</span><span><i class="d"></i>minutos reproducidos</span></div>';
+  h+='<h2>Reproducciones por día de la semana</h2>'+cols(wd,['lun','mar','mié','jue','vie','sáb','dom']);
+  const mk=r=>r.t.getFullYear()*12+r.t.getMonth(),m1=mk(cur[cur.length-1]),m0=Math.max(mk(cur[0]),m1-11),mc=Array(m1-m0+1).fill(0);
+  cur.forEach(r=>{const j=mk(r)-m0;if(j>=0)mc[j]++});
+  h+='<h2>Reproducciones por mes</h2>'+cols(mc,mc.map((_,i)=>new Date(Math.floor((m0+i)/12),(m0+i)%12,1).toLocaleDateString('es',{month:'short'}).replace('.','')));
+  return h+'<p class="mu sm">Se cuentan las reproducciones de 30 segundos o más. Las fotos se buscan solas en Deezer. Toca una para cambiarla por la tuya.</p><button class="mu sm" data-clr="1">Borrar mis fotos</button>';
+}
+function vTop(){
+  const{L,pm}=rank(st.t,st.sort==='time'?'ms':'c'),circ=st.t==='artists';
+  const pr=(k,v,l)=>`<button data-k="${k}" data-v="${v}" aria-pressed="${st[k]===v}">${l}</button>`;
+  let h='<div class="tabs">'+[['tracks','Canciones'],['artists','Artistas'],['albums','Álbumes']].map(([k,l])=>`<button data-k="t" data-v="${k}" aria-pressed="${st.t===k}">${l}</button>`).join('')+'</div>';
+  h+='<div class="ctl">'+pr('sort','plays','Por veces')+pr('sort','time','Por tiempo')+pr('mode','grid','Cuadrícula')+pr('mode','list','Lista')+'</div><p class="mu sm">Las fotos se buscan solas en Deezer. Toca una para cambiarla por la tuya.</p>';
+  const T=L.slice(0,60);
+  if(!T.length)return h+'<p class="mu">Sin reproducciones en este periodo.'+(st.t==='albums'?' (Los archivos de “Datos de la cuenta” no incluyen álbumes.)':'')+'</p>';
+  if(st.mode==='grid')return h+'<div class="grid" style="margin-top:12px">'+T.map((o,i)=>gi(o,i,pm,circ)).join('')+'</div>';
+  return h+T.map((o,i)=>`<div class="lr">${tile(o.n,circ,o.s||o.n,pk(o))}<div><span class="nm">${i+1}. ${esc(o.n)}</span><span class="sb">${stat(o)}</span></div>${bd(pm,o.id,i)}</div>`).join('');
+}
+function vHist(){
+  const rel=t=>{const m=(Date.now()-t)/6e4;return m<60?Math.max(1,Math.round(m))+'m':m<1440?Math.round(m/60)+'h':m<43200?Math.round(m/1440)+'d':Math.round(m/43200)+' mes'};
+  return'<h2>Reproducido recientemente</h2>'+good.slice(-150).reverse().map(r=>`<div class="lr">${tile(r.track,false,r.artist,pk({k:'tracks',s:r.artist,n:r.track,al:r.album,id:r.artist+'|'+r.track}))}<div><span class="nm">${esc(r.track)}</span><span class="sb">${esc(r.artist)}</span></div><span class="rt">${rel(r.t.getTime())}</span></div>`).join('');
+}
+function render(){
+  cur=slice(0);prv=slice(1);
+  $('#ttl').textContent={sum:'Resumen',top:'Top',hist:'Historial'}[st.v];
+  $('#sub').textContent=st.v==='hist'?'últimas 150 reproducciones':PL[st.p];
+  $('#nav').innerHTML=[['sum','Resumen'],['top','Top'],['hist','Historial']].map(([k,l])=>`<button data-k="v" data-v="${k}" aria-pressed="${st.v===k}">${l}</button>`).join('');
+  $('#pbar').innerHTML=[['4w','4 semanas'],['6m','6 meses'],['all','de por vida']].map(([k,l])=>`<button data-k="p" data-v="${k}" aria-pressed="${st.p===k}">${l}</button>`).join('');
+  $('#view').innerHTML=st.v==='sum'?vSum():st.v==='top'?vTop():vHist();
+  setTimeout(fill,50);
+}
+document.addEventListener('click',e=>{
+  const p=e.target.closest('[data-pic]');if(p){picKey=p.dataset.pic;$('#pic').click();return}
+  if(e.target.closest('[data-clr]')){PICS={};try{localStorage.removeItem('pics')}catch(x){}render();return}
+  const b=e.target.closest('[data-k]');if(!b)return;
+  st[b.dataset.k]=b.dataset.v;if(b.dataset.t)st.t=b.dataset.t;
+  render();if(b.dataset.k==='v')scrollTo(0,0);
+});
+idb('get','rows').then(a=>{if(a&&a.length){start(a.map(x=>({t:new Date(x[0]),ms:x[1],track:x[2],artist:x[3],album:x[4]})),N(a.length)+' reproducciones guardadas.',true);syncLF()}}).catch(()=>{});
+</script>
+</body>
+</html>
